@@ -1,0 +1,101 @@
+% COMP1805 E25 WORKING DRAFT — NOT A SUBMISSION.
+% The coursework specifies student-authored substantive arguments and analysis.
+% Use this document for learning, verification and layout practice, then rewrite.
+\documentclass[a4paper,10pt,twocolumn]{article}
+\usepackage[margin=18mm,top=20mm,bottom=19mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,array,amsmath,natbib,url}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\setlength{\columnsep}{7mm}
+\setlength{\parskip}{1.5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\refname}{References}
+\title{Evolutionary Sensor Placement on Historical Networks: A Critical Evaluation of Coverage, Robustness and Generalisation}
+\author{[Student name] --- [Student ID] --- COMP1805 Natural Computing}
+\date{19 November 2026 --- editorial working draft}
+\begin{document}
+\maketitle
+\begin{abstract}
+This study explores genetic algorithms (GA), binary particle swarm optimisation (BPSO) and multi-objective evolutionary search for placing monitoring sensors on historical computer-network graphs. Unlike direct intrusion-detection evaluation, the main fitness measures the fraction of hypothetical, weighted attack routes intersecting selected sensor locations. Comparisons include random and greedy baselines, repeated seeds, exact references, network failures, and uncertainty in assumed disruption probabilities. NSGA-II achieved 98.91\% exact Pareto hypervolume recovery on G\'{E}ANT at 400 candidate evaluations, whereas robust GA did not consistently beat a cost-matched nominal control on new E25 topologies. The results illustrate both the value and the limits of nature-inspired search under a simulated threat model.
+\end{abstract}
+
+\section{Introduction and literature}
+Selecting limited monitoring locations is a discrete optimisation problem: paths through a graph should be observable without placing a sensor at every node. The Internet Topology Zoo provides historical, operator-described graph structure \citep{knight2011}; it does not contain documented malicious routes or operational sensor measurements. This distinction governs every claim in the project.
+
+Evolutionary selection uses mutation and recombination, drawing on the genetic-algorithm tradition \citep{holland1975}. BPSO adapts particle-swarm search \citep{kennedy1995} to binary decisions, whereas NSGA-II seeks a set of non-dominated solutions across conflicting objectives \citep{deb2002}. The central question is not whether evolutionary search always wins, but under which model, budget and evaluation distribution its results are defensible. The baseline hypothesis is that an evolutionary optimiser may discover useful combinations that a degree-only rule misses. However, when coverage is approximately submodular, greedy marginal selection can be highly competitive. The research must therefore include non-evolutionary controls rather than benchmarking only GA against BPSO.
+
+\section{Model and algorithms}
+For eligible nodes $V_e$, a candidate placement is a binary mask $x\in\{0,1\}^{|V_e|}$ satisfying $\sum x_i=k$. Each of nine hypothetical source--target pairs receives the same initial total importance. Up to twelve shortest simple paths are generated per pair, with relatively greater weights for shorter paths. The maximised objective is
+\begin{equation}
+C(S)=\sum_{p\in P} w_p\,\mathbf{1}\{p\cap S\ne\emptyset\},\quad \sum_p w_p=1.
+\end{equation}
+Here $S$ is the chosen sensor set. This is \emph{coverage of simulated paths}, not attack recall. Degree ranking, greedy marginal-coverage selection, random search, GA and BPSO provide baselines. Small instances are exhaustively enumerated to check objective bounds. Repeated random seeds control the variability associated with stochastic methods. An evaluation call measures a proposed configuration, rather than training time or network traffic throughput. Exact enumeration is only economical when the number of feasible node combinations is small. For example, a $k=2$ problem with 55 eligible nodes contains $\binom{55}{2}=1,485$ placements; enumeration is a reliable reference but becomes less feasible at larger sensor budgets.
+
+The extensions have different interpretations. E19 maximises nominal coverage and worst surviving coverage after one sensor fails while minimising sensor count; its cost model is deliberately a unit-count proxy, not monetary expenditure. E20--E21 simulate link removal, route changes and partitions. Unreachable original source--target pairs keep zero coverage in the denominator, avoiding artificial gains when connectivity disappears.
+
+For uncertain disruptions, E24 maximises the worst expected coverage over a probability-ambiguity family:
+\begin{equation}
+\max_{|S|=k}\ \min_{q\in\mathcal U_\rho(p_0)}\sum_jq_j C_j(S),
+\end{equation}
+where $\mathcal U_\rho(p_0)=\{q\ge0,\sum q_j=1,\|q-p_0\|_1\le\rho\}$. These probability weights and uncertainty radii are design assumptions, not estimated field failure rates.
+
+\section{Experimental design}
+The experiment sequence is organised into phases: E01--E04 develop scenario and deterministic baselines; E05--E09 compare algorithms, parameters, budgets and seeds; E10--E11 audit readiness; E12--E18 distinguish intrusion classification from placement and quantify uncertainty; E19--E21 extend to multiple objectives and post-failure adaptation; E22--E25 evaluate risk objectives and generalisation. The project records graph hashes, random seeds, chosen sensors, test splits and evaluation counts.
+
+Figure~\ref{fig:e07} demonstrates differences between the nominal baselines. The E07 source graphs include AARNet, G\'{E}ANT 2012 and GARR 2012; all entries, targets, routes and weights remain hypothetical. For multi-scenario methods, primitive scoring cost must be matched. E24 evaluates 100 robust candidates across six scenarios (600 raw coverage calculations), whereas the nominal control evaluates 600 candidates once. Offline exhaustive enumeration and held-out scores do not count as optimiser search effort.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.70\textwidth]{../../results/E07_larger_topologies/coverage_comparison.png}
+\caption{E07: nominal weighted-path coverage on three historical networks. Simulated security demand is not observed traffic.}\label{fig:e07}
+\end{figure*}
+
+\section{Results}
+At E07 reference settings, mean GA/BPSO coverage on G\'{E}ANT was 81.19\%/80.97\%, compared with 74.87\% random and 88.43\% greedy. On GARR, GA reached 88.08\%, BPSO 86.65\%, random 82.63\% and greedy 93.45\%. Thus, in these tractable nominal tasks greedy was a strong reference. E08--E09 show why hyperparameter tuning and seeded repetition are needed; E15 confirms coverage saturation at larger sensor budgets. Repeating an algorithm on exactly the same graph and route objective estimates variation due to its random search process, not sensitivity to different real-life environments. E18 therefore reports paired bootstrap intervals as descriptive uncertainty rather than independent evidence of superiority across network providers.
+
+In the E19 three-objective setting, NSGA-II recovered 98.91\% of exact Pareto hypervolume on G\'{E}ANT and 95.59\% on GARR after 400 candidate evaluations; random search recovered 67.17\% and 60.97\%, respectively. This supports multi-objective evolutionary optimisation where nominal and one-sensor-failure coverage conflict, although objective-space hypervolume is not direct cybersecurity effectiveness.
+
+After simulated disruption, E20 safeguarded GA improved mean G\'{E}ANT link-failure coverage from 82.98\% with unchanged placements to 88.89\%. E21 showed that two-link partition events left only 66.67\% of original modelled source--target demand reachable on G\'{E}ANT. Re-optimisation can improve monitoring of surviving routes, not reconnect the network.
+
+E22--E24 challenge the assumption that a more conservative fitness function is automatically better. On AARNet, E24 robust radius one improved held-out minimum coverage by 1.10 percentage points over radius zero while losing 7.32 points in average coverage. On other graphs, a budget-matched nominal alternative was often stronger.
+
+E25 tested this lesson on previously unused NSFNET, CANARIE and JANET Backbone extracts. Each graph had six synthetic development scenarios and eight distinct holdout scenarios, including unseen multi-link outages and demand changes. Fifteen seeds per five methods yielded 225 runs and 135,000 primitive scenario calculations. The new graph configurations were selected during exploratory study, not through an operational network trial. Table~\ref{tab:e25} summarises the held-out worst-case score.
+
+\begin{table}[h]
+\centering\caption{E25 mean held-out worst-case simulated coverage.}\label{tab:e25}
+\small\begin{tabular}{lrr}\toprule
+Topology & Robust GA & Nominal GA* \\ \midrule
+NSFNET & 55.79\% & 55.79\%\\
+CANARIE & 68.32\% & \textbf{73.86\%}\\
+JANET Backbone & 62.18\% & \textbf{66.67\%}\\
+\bottomrule\end{tabular}
+\smallskip
+\footnotesize *Cost matched by primitive scenario evaluations.
+\end{table}
+
+On CANARIE robust GA's deficit was 5.53 percentage points (exploratory paired bootstrap interval $[-8.77,-2.92]$); on JANET it was 4.49 points ($[-7.62,-1.68]$). The intervals describe variation across 15 seeds on fixed simulated conditions and are not corrected for multiple comparisons. The robust procedure did not consistently generalise better on novel topologies. Because no holdout placements were used during optimisation, this is a meaningful comparison under the fixed protocol, but all holdout outcomes still originate from synthetic event generators. The negative result should not be hidden or repaired by choosing a different uncertainty radius after inspecting the test results.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.74\textwidth]{../../results/E25_out_of_distribution/ood_generalisation.png}
+\caption{E25 test coverage on three new historical graphs; held-out conditions are generated simulations, not measured provider incidents.}\label{fig:e25}
+\end{figure*}
+
+A separate CIC-IDS2017 diagnostic \citep{sharafaldin2018} illustrates why monitoring and detection cannot be conflated. On the same Friday flows, supervised Random Forest achieved 46.29\% recall and 61.40\% F1, versus 28.21\% recall and 39.85\% F1 for the Isolation Forest reference. Thursday recall for Random Forest was only 12.36\%. Classifier and training regime both differed, while the localhost sensor overlay was an emulator rather than a physical network deployment.
+
+\section{Critical discussion and conclusion}
+The main strength is comparability: small-graph exhaustive references, independent stochastic seeds, explicit raw scoring budgets and separation of scenario development from holdout assessment. The main weakness is construct validity. Historical graphs cannot supply real adversarial route choices, live link failures, installation costs or classifier accuracy at deployed sensor sites. Strong simulated coverage may coincide with poor IDS recall. Repeated seeds do not replace independent networks, and numerous exploratory comparisons complicate statistical interpretation. Moreover, CANARIE includes source-map features such as peering stubs and a historically planned link; a modern implementation would filter operationally unsupported details. The E25 network endpoints were selected during exploratory design rather than drawn from independently measured attack incidents. Consequently, this experiment tests the portability of a computational protocol, not a general policy for real carrier sensor installations.
+
+The overall conclusion is conditional. GA/BPSO often improve over random search, NSGA-II is valuable for explicit trade-offs, and safeguarded adaptation can limit post-event losses. But deterministic greedy methods can be stronger for nominal coverage, and E25 provides direct counterexamples to universal robust-optimisation claims. Future work should test authentic failure distributions, packet-level emulation and truly independent sensor deployment settings.
+
+\section*{AI reflection --- student completion required}
+\textbf{Student-editable prompt (100--150 words).} Identify the AI tools actually used for learning, brainstorming, code-review assistance and editorial preparation. Explain which equations, experiment assumptions, source references, graphics, result tables and Python tests you personally checked against the archived evidence. Describe at least one error that you detected and corrected (for example, the E23 legacy audit interface conflict), and explain how you independently rewrote the final arguments and conclusions. State any substantive parts not produced using AI. Replace this prompt with an honest, specific first-person reflection based on your actual work. This placeholder is intentionally \emph{not} a fabricated account of actions performed by the student.
+
+\begin{thebibliography}{99}
+\bibitem[Deb et~al.(2002)]{deb2002} Deb, K., Pratap, A., Agarwal, S. and Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. \emph{IEEE Transactions on Evolutionary Computation}, 6(2), 182--197. DOI: 10.1109/4235.996017.
+\bibitem[Holland(1975)]{holland1975} Holland, J.~H. (1975). \emph{Adaptation in Natural and Artificial Systems}. University of Michigan Press.
+\bibitem[Kennedy and Eberhart(1995)]{kennedy1995} Kennedy, J. and Eberhart, R. (1995). Particle swarm optimization. \emph{IEEE International Conference on Neural Networks}, 1942--1948. DOI: 10.1109/ICNN.1995.488968.
+\bibitem[Knight et~al.(2011)]{knight2011} Knight, S., Nguyen, H.~X., Falkner, N., Bowden, R. and Roughan, M. (2011). The Internet topology zoo. \emph{IEEE Journal on Selected Areas in Communications}, 29(9), 1765--1775. DOI: 10.1109/JSAC.2011.111002.
+\bibitem[Sharafaldin et~al.(2018)]{sharafaldin2018} Sharafaldin, I., Lashkari, A.~H. and Ghorbani, A.~A. (2018). Toward generating a new intrusion detection dataset and intrusion traffic characterization. \emph{ICISSP}, 108--116. DOI: 10.5220/0006639801080116.
+\end{thebibliography}
+\end{document}
