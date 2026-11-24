@@ -44,7 +44,13 @@ def _audit_legacy_failure_priors(out, meta):
         identity=(r['topology'],r['method'],r['seed'])
         if identity in seen:raise AssertionError('Duplicate legacy run')
         seen.add(identity)
-        candidates=int(r['candidate_fitness_calls']);cost=int(r['optimisation_scenario_calls'])
+        try:
+            candidates = int(r['candidate_fitness_calls'])
+            cost = int(r['optimisation_scenario_calls'])
+        except (TypeError, ValueError) as exc:
+            raise AssertionError(
+                "Altered evidence: malformed legacy E23 run record"
+            ) from exc
         if candidates<=0 or cost<=0:raise AssertionError('Non-positive legacy budget')
         expected=candidates if r['method'].endswith(('_costmatched','_nominal')) else 8*candidates
         if cost!=expected:raise AssertionError(f'Legacy per-scenario evaluation mismatch: {identity}')
