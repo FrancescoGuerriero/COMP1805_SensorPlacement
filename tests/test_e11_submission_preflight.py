@@ -34,3 +34,17 @@ def test_e11_empty_pdf_not_claimed_complete(tmp_path):
     path.write_text('not a PDF',encoding='utf-8')
     status=[x['status'] for x in MODULE.evaluate(ROOT, report_pdf=path) if x['check']=='Student report PDF']
     assert status == ['FAIL']
+
+
+def test_code_archive_does_not_require_separate_assessed_deliverables():
+    # Report, wiki and video are submitted separately from the code/evidence ZIP.
+    checked_paths=set(MODULE.REQUIRED.values())
+    assert not any(p.startswith(('report/', 'wiki/', 'video/')) for p in checked_paths)
+    assert 'docs/E11_Final_Report_Worksheet.md' not in checked_paths
+
+
+def test_optional_assessed_items_remain_pending_when_not_supplied():
+    keyed={x['check']:x['status'] for x in MODULE.evaluate(ROOT)}
+    assert keyed['Student report PDF']=='PENDING'
+    assert keyed['Student video']=='PENDING'
+    assert keyed['Weekly Moodle wiki']=='PENDING'
