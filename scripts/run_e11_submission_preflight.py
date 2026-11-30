@@ -14,6 +14,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 ROOT=Path(__file__).resolve().parents[1]
+# Core code/evidence required in this archive; assessed artefacts are separate.
 REQUIRED={
     'Dataset attribution':'ATTRIBUTION.md',
     'E07 experiment summary':'results/E07_larger_topologies/summary.csv',
@@ -23,9 +24,6 @@ REQUIRED={
     'E09 sensor failure references':'results/E09_seed_robustness/deterministic_references.csv',
     'E09 paired comparisons':'results/E09_seed_robustness/paired_bootstrap.csv',
     'E10 audit record':'results/E10_evidence_audit/audit_manifest.json',
-    'E11 report planning':'docs/E11_Final_Report_Worksheet.md',
-    'E11 wiki planning':'wiki/E11_Wiki_Entry_Planner.md',
-    'E11 video planning':'video/E11_Video_Storyboard.md',
 }
 
 
@@ -122,26 +120,36 @@ def evaluate(root: Path = ROOT, report_pdf: Path | None=None,
     elif not report_pdf.is_file():
         add('Student report PDF','FAIL',f'Not found: {report_pdf}')
     else:
+        # A supplied invalid file is a failure even if optional pypdf is absent.
         try:
-            from pypdf import PdfReader
-        except ImportError:
-            add('Student report PDF','WARN','Install optional pypdf to inspect text/word count: python -m pip install pypdf')
+            with report_pdf.open('rb') as source:
+                signature = source.read(5)
+        except OSError as exc:
+            add('Student report PDF','FAIL',f'Cannot read PDF: {exc}')
         else:
-            try:
-                reader=PdfReader(str(report_pdf))
-                extracted='\n'.join(page.extract_text() or '' for page in reader.pages)
-                words=len(re.findall(r"\b[\w'-]+\b",extracted))
-                ok=len(extracted.strip())>=500
-                add('Student report searchable text','PASS' if ok else 'FAIL',f'{len(reader.pages)} pages; extracted {len(extracted)} characters; approximate {words} tokens/words')
-                names=['abstract','introduction','methods','experiments','discussion','conclusion','references']
-                missing=[x for x in names if x not in extracted.lower()]
-                add('Template section heading check','WARN' if missing else 'PASS',f'Missing simple word matches: {missing or "none"}; manual review required')
-                ai=re.search(r'(?i)ai[- ]use reflection|ai reflection|use of (generative )?ai',extracted)
-                rr=re.search(r'(?i)\breferences\b',extracted)
-                add('AI reflection position','PASS' if ai and rr and ai.start()<rr.start() else 'WARN','Reflection heading must precede References; 100–150 words must be manually verified')
-                add('1800-word report check','WARN' if words>2100 or words<1500 else 'PASS',f'Approximate extracted word count={words} INCLUDING headings, captions, references, etc.; confirm module counting method')
-            except Exception as exc:
-                add('Student report PDF','FAIL',f'Unreadable PDF: {exc}')
+            if signature != b'%PDF-':
+                add('Student report PDF','FAIL','Invalid PDF header (expected %PDF-)')
+            else:
+                try:
+                    from pypdf import PdfReader
+                except ImportError:
+                    add('Student report PDF','WARN','PDF header confirmed; install optional pypdf for complete inspection: python -m pip install pypdf')
+                else:
+                    try:
+                        reader=PdfReader(str(report_pdf))
+                        extracted='\n'.join(page.extract_text() or '' for page in reader.pages)
+                        words=len(re.findall(r"\b[\w'-]+\b",extracted))
+                        ok=len(extracted.strip())>=500
+                        add('Student report searchable text','PASS' if ok else 'FAIL',f'{len(reader.pages)} pages; extracted {len(extracted)} characters; approximate {words} tokens/words')
+                        names=['abstract','introduction','methods','experiments','discussion','conclusion','references']
+                        missing=[x for x in names if x not in extracted.lower()]
+                        add('Template section heading check','WARN' if missing else 'PASS',f'Missing simple word matches: {missing or "none"}; manual review required')
+                        ai=re.search(r'(?i)ai[- ]use reflection|ai reflection|use of (generative )?ai',extracted)
+                        rr=re.search(r'(?i)\breferences\b',extracted)
+                        add('AI reflection position','PASS' if ai and rr and ai.start()<rr.start() else 'WARN','Reflection heading must precede References; 100–150 words must be manually verified')
+                        add('1800-word report check','WARN' if words>2100 or words<1500 else 'PASS',f'Approximate extracted word count={words} INCLUDING headings, captions, references, etc.; confirm module counting method')
+                    except Exception as exc:
+                        add('Student report PDF','FAIL',f'Unreadable PDF: {exc}')
 
     if video is None:
         add('Student video','PENDING','No student-recorded video supplied; target 3–5 minutes')
