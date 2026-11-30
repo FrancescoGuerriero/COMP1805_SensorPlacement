@@ -1,0 +1,31 @@
+name: Code submission validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  code-and-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run regression tests
+        run: python -m pytest -q
+      - name: Audit E23 recorded results
+        run: python scripts/run_e23_evidence_check.py
+      - name: Audit E24 recorded results
+        run: python scripts/run_e24_evidence_check.py
+      - name: Audit E25 recorded results
+        run: python scripts/run_e25_evidence_check.py
